@@ -272,8 +272,8 @@ endif
 ifeq ($(BR2_PACKAGE_DBUS),y)
 define WPA_SUPPLICANT_S1G_INSTALL_DBUS
 	$(INSTALL) -m 0644 -D \
-		$(@D)/wpa_supplicant/dbus/dbus-wpa_supplicant.conf \
-		$(TARGET_DIR)/usr/share/dbus-1/system.d/wpa_supplicant.conf
+		$(@D)/wpa_supplicant/dbus/dbus-wpa_supplicant_s1g.conf \
+		$(TARGET_DIR)/usr/share/dbus-1/system.d/wpa_supplicant_s1g.conf
 	$(WPA_SUPPLICANT_S1G_INSTALL_DBUS_NEW)
 endef
 endif

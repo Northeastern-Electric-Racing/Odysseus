@@ -1,0 +1,11 @@
+{
+  "name": "Odysseus",
+  "files": [
+    {
+      "git": 1
+    }
+  ],
+  "exclude_patterns": [
+    "^outputs/.*"
+  ]
+}

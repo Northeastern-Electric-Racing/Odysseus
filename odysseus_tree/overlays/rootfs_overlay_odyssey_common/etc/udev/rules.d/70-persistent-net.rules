@@ -6,5 +6,6 @@ SUBSYSTEM=="net", ACTION=="add", DRIVERS=="?*", ATTR{address}=="00:c0:ca:*", KER
 SUBSYSTEM=="net", ACTION=="add", DRIVERS=="?*", ATTR{address}=="d8:3a:dd:*", KERNEL=="wl*", NAME="wlan1"
 # USB Auto eth lan8670
 SUBSYSTEM=="net", ACTION=="add", DRIVERS=="?*", ATTR{address}=="68:27:19:*", NAME="eth1"
-
+# USB Auto eth lan8651
+SUBSYSTEM=="net", ACTION=="add", DRIVERS=="?*", ATTR{address}=="02:01:00:*", NAME="eth1"
 

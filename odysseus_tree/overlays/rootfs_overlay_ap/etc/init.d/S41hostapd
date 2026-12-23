@@ -1,8 +1,11 @@
 #!/bin/sh
 
 PIDFILE=/var/run/hostapd.pid
-EXECUTABLE=/usr/sbin/hostapd
+EXECUTABLE=/usr/sbin/hostapd_s1g
 CONF=/etc/hostapd.conf
+# must match ctrl_interface and interface in $CONF, the s1g cli defaults to /var/run/hostapd_s1g
+CTRL_DIR=/var/run/hostapd
+IFACE=wlan0
 
 case "$1" in
   start)
@@ -17,7 +20,7 @@ case "$1" in
     rm "$PIDFILE"
     ;;
   restart|reload)
-    hostapd_cli reload
+    hostapd_cli_s1g -p "$CTRL_DIR" -i "$IFACE" reload
     ;;
   *)
     echo "Usage: {start|stop|restart/reload}"

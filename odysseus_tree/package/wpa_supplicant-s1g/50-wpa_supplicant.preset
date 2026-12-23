@@ -1,4 +1,4 @@
-disable wpa_supplicant@.service
-disable wpa_supplicant-nl80211@.service
-disable wpa_supplicant-wired@.service
+disable wpa_supplicant_s1g@.service
+disable wpa_supplicant_s1g-nl80211@.service
+disable wpa_supplicant_s1g-wired@.service
 

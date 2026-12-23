@@ -1,0 +1,56 @@
+/*
+ * MM6108 (Quectel FGH100M-H) on RP1 SPI3, Pi 5 / CM5 only.
+ *
+ *   GPIO 4  CS (CE0, driven as a GPIO via cs-gpios)
+ *   GPIO 5  MISO   \
+ *   GPIO 6  MOSI    > muxed to spi3 by the base DT (spi3_pins = rp1_spi3_gpio5)
+ *   GPIO 7  SCLK   /
+ *   GPIO 16 SPI interrupt
+ *   GPIO 26 reset
+ *   wake/busy not connected: no power-gpios, keep MM6108_DRIVER_POWERSAVE_MODE=0
+ */
+/dts-v1/;
+/plugin/;
+/ {
+    compatible = "brcm,bcm2712";
+
+    fragment@0 {
+        target = <&spi3>;
+        __overlay__ {
+            #address-cells = <1>;
+            #size-cells = <0>;
+            status = "okay";
+            cs-gpios = <&gpio 4 1>;   /* GPIO-driven CE0, active low */
+
+            mm6108: mm6108@0 {
+                compatible = "morse,mm610x-spi";
+                reg = <0>;            /* CE0 */
+                pinctrl-names = "default";
+                pinctrl-0 = <&mm6108_pins>;
+                /* the driver toggles this raw (low, high, then input), flag is informational */
+                reset-gpios = <&gpio 26 1>;
+                spi-irq-gpios = <&gpio 16 0>;
+                spi-max-frequency = <10000000>;
+                status = "okay";
+            };
+        };
+    };
+
+    fragment@1 {
+        target = <&gpio>;             /* rp1_gpio on Pi 5 / CM5 */
+        __overlay__ {
+            mm6108_pins: mm6108_pins {
+                irq {
+                    pins = "gpio16";
+                    function = "gpio";
+                    bias-pull-up;
+                };
+                reset {
+                    pins = "gpio26";
+                    function = "gpio";
+                    bias-disable;
+                };
+            };
+        };
+    };
+};

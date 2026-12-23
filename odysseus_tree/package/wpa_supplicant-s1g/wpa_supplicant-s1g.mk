@@ -4,8 +4,8 @@
 #
 ################################################################################
 
-#NER changed site/source
-WPA_SUPPLICANT_S1G_VERSION = 1.17.9
+# NER: Morse Micro fork of hostap, keep in step with mm6108-driver/firmware/morse-cli
+WPA_SUPPLICANT_S1G_VERSION = mm6108-2.3.0
 WPA_SUPPLICANT_S1G_SITE = https://github.com/MorseMicro/hostap
 WPA_SUPPLICANT_S1G_SITE_METHOD = git
 WPA_SUPPLICANT_S1G_LICENSE = BSD-3-Clause
@@ -25,6 +25,9 @@ WPA_SUPPLICANT_S1G_CONFIG_EDITS =
 WPA_SUPPLICANT_S1G_CONFIG_ENABLE = \
 	CONFIG_INTERNAL_LIBTOMMATH \
 	CONFIG_MATCH_IFACE
+
+# NER: the Morse defconfig ships with test-only code enabled, upstream does not
+WPA_SUPPLICANT_S1G_CONFIG_DISABLE = CONFIG_TESTING_OPTIONS
 
 # libnl-3 needs -lm (for rint) and -lpthread if linking statically
 # And library order matters hence stick -lnl-3 first since it's appended
@@ -157,7 +160,8 @@ WPA_SUPPLICANT_S1G_LIBS += `$(PKG_CONFIG_HOST_BINARY) --libs openssl`
 WPA_SUPPLICANT_S1G_CONFIG_EDITS += 's/\#\(CONFIG_TLS=openssl\)/\1/'
 else
 WPA_SUPPLICANT_S1G_CONFIG_DISABLE += CONFIG_EAP_PWD CONFIG_EAP_TEAP
-WPA_SUPPLICANT_S1G_CONFIG_EDITS += 's/\#\(CONFIG_TLS=\).*/\1internal/'
+# NER: the Morse defconfig has CONFIG_TLS=openssl uncommented, so match both forms
+WPA_SUPPLICANT_S1G_CONFIG_EDITS += 's/^\#\?\(CONFIG_TLS=\).*/\1internal/'
 endif
 
 ifeq ($(BR2_PACKAGE_WPA_SUPPLICANT_S1G_CTRL_IFACE),)
@@ -170,6 +174,8 @@ WPA_SUPPLICANT_S1G_CONFIG_ENABLE += CONFIG_CTRL_IFACE_DBUS_NEW
 define WPA_SUPPLICANT_S1G_INSTALL_DBUS_NEW
 	$(INSTALL) -m 0644 -D \
 		$(@D)/wpa_supplicant/dbus/$(WPA_SUPPLICANT_S1G_DBUS_SERVICE).service \
+		$(TARGET_DIR)/usr/share/dbus-1/system-services/$(WPA_SUPPLICANT_S1G_DBUS_SERVICE).service
+	$(SED) 's|/wpa_supplicant |/wpa_supplicant_s1g |' \
 		$(TARGET_DIR)/usr/share/dbus-1/system-services/$(WPA_SUPPLICANT_S1G_DBUS_SERVICE).service
 endef
 
@@ -198,7 +204,7 @@ endif
 
 ifeq ($(BR2_PACKAGE_WPA_SUPPLICANT_S1G_CTRL_IFACE),y)
 define WPA_SUPPLICANT_S1G_ENABLE_CTRL_IFACE
-	sed -i '/ctrl_interface/s/^#//g' $(TARGET_DIR)/etc/wpa_supplicant.conf
+	sed -i '/ctrl_interface/s/^#//g' $(TARGET_DIR)/etc/wpa_supplicant_s1g.conf
 endef
 endif
 
@@ -209,16 +215,16 @@ endif
 ifeq ($(BR2_PACKAGE_WPA_SUPPLICANT_S1G_WPA_CLIENT_SO),y)
 WPA_SUPPLICANT_S1G_CONFIG_ENABLE += CONFIG_BUILD_WPA_CLIENT_SO
 define WPA_SUPPLICANT_S1G_INSTALL_WPA_CLIENT_SO
-	$(INSTALL) -m 0644 -D $(@D)/$(WPA_SUPPLICANT_S1G_SUBDIR)/libwpa_client.so \
-		$(TARGET_DIR)/usr/lib/libwpa_client.so
+	$(INSTALL) -m 0644 -D $(@D)/$(WPA_SUPPLICANT_S1G_SUBDIR)/libwpa_client_s1g.so \
+		$(TARGET_DIR)/usr/lib/libwpa_client_s1g.so
 	$(INSTALL) -m 0644 -D $(@D)/src/common/wpa_ctrl.h \
-		$(TARGET_DIR)/usr/include/wpa_ctrl.h
+		$(TARGET_DIR)/usr/include/wpa_ctrl_s1g.h
 endef
 define WPA_SUPPLICANT_S1G_INSTALL_STAGING_WPA_CLIENT_SO
-	$(INSTALL) -m 0644 -D $(@D)/$(WPA_SUPPLICANT_S1G_SUBDIR)/libwpa_client.so \
-		$(STAGING_DIR)/usr/lib/libwpa_client.so
+	$(INSTALL) -m 0644 -D $(@D)/$(WPA_SUPPLICANT_S1G_SUBDIR)/libwpa_client_s1g.so \
+		$(STAGING_DIR)/usr/lib/libwpa_client_s1g.so
 	$(INSTALL) -m 0644 -D $(@D)/src/common/wpa_ctrl.h \
-		$(STAGING_DIR)/usr/include/wpa_ctrl.h
+		$(STAGING_DIR)/usr/include/wpa_ctrl_s1g.h
 endef
 endif
 
@@ -237,12 +243,14 @@ define WPA_SUPPLICANT_S1G_CONFIGURE_CMDS
 endef
 
 # LIBS for wpa_supplicant, LIBS_c for wpa_cli, LIBS_p for wpa_passphrase
+# NER: the fork adds -Wextra -Werror via EXTRA_CFLAGS, which breaks on newer
+# gcc/glibc (const strchr, unused vars), so override it from the command line
 define WPA_SUPPLICANT_S1G_BUILD_CMDS
 	$(TARGET_MAKE_ENV) CFLAGS="$(WPA_SUPPLICANT_S1G_CFLAGS)" \
 		LDFLAGS="$(TARGET_LDFLAGS)" BINDIR=/usr/sbin \
 		LIBS="$(WPA_SUPPLICANT_S1G_LIBS)" LIBS_c="$(WPA_SUPPLICANT_S1G_LIBS)" \
 		LIBS_p="$(WPA_SUPPLICANT_S1G_LIBS)" \
-		$(MAKE) CC="$(TARGET_CC)" -C $(@D)/$(WPA_SUPPLICANT_S1G_SUBDIR)
+		$(MAKE) CC="$(TARGET_CC)" EXTRA_CFLAGS= -C $(@D)/$(WPA_SUPPLICANT_S1G_SUBDIR)
 endef
 
 ifeq ($(BR2_PACKAGE_WPA_SUPPLICANT_S1G_CLI),y)
@@ -264,8 +272,8 @@ endif
 ifeq ($(BR2_PACKAGE_DBUS),y)
 define WPA_SUPPLICANT_S1G_INSTALL_DBUS
 	$(INSTALL) -m 0644 -D \
-		$(@D)/wpa_supplicant/dbus/dbus-wpa_supplicant.conf \
-		$(TARGET_DIR)/usr/share/dbus-1/system.d/wpa_supplicant.conf
+		$(@D)/wpa_supplicant/dbus/dbus-wpa_supplicant_s1g.conf \
+		$(TARGET_DIR)/usr/share/dbus-1/system.d/wpa_supplicant_s1g.conf
 	$(WPA_SUPPLICANT_S1G_INSTALL_DBUS_NEW)
 endef
 endif
@@ -276,11 +284,11 @@ endef
 
 ifeq ($(BR2_PACKAGE_IFUPDOWN_SCRIPTS),y)
 define WPA_SUPPLICANT_S1G_INSTALL_IFUP_SCRIPTS
-	$(INSTALL) -m 0755 -D package/wpa_supplicant/ifupdown.sh \
-		$(TARGET_DIR)/etc/network/if-up.d/wpasupplicant
+	$(INSTALL) -m 0755 -D $(WPA_SUPPLICANT_S1G_PKGDIR)/ifupdown.sh \
+		$(TARGET_DIR)/etc/network/if-up.d/wpasupplicant_s1g
 	mkdir -p $(TARGET_DIR)/etc/network/if-down.d
-	ln -sf ../if-up.d/wpasupplicant \
-		$(TARGET_DIR)/etc/network/if-down.d/wpasupplicant
+	ln -sf ../if-up.d/wpasupplicant_s1g \
+		$(TARGET_DIR)/etc/network/if-down.d/wpasupplicant_s1g
 endef
 endif
 
@@ -288,8 +296,8 @@ endif
 define WPA_SUPPLICANT_S1G_INSTALL_TARGET_CMDS
 	$(INSTALL) -m 0755 -D $(@D)/$(WPA_SUPPLICANT_S1G_SUBDIR)/wpa_supplicant_s1g \
 		$(TARGET_DIR)/usr/sbin/wpa_supplicant_s1g
-	$(INSTALL) -m 644 -D package/wpa_supplicant/wpa_supplicant.conf \
-		$(TARGET_DIR)/etc/wpa_supplicant.conf
+	$(INSTALL) -m 644 -D $(WPA_SUPPLICANT_S1G_PKGDIR)/wpa_supplicant.conf \
+		$(TARGET_DIR)/etc/wpa_supplicant_s1g.conf
 	$(WPA_SUPPLICANT_S1G_INSTALL_CLI)
 	$(WPA_SUPPLICANT_S1G_INSTALL_PASSPHRASE)
 	$(WPA_SUPPLICANT_S1G_INSTALL_DBUS)
@@ -298,17 +306,22 @@ define WPA_SUPPLICANT_S1G_INSTALL_TARGET_CMDS
 	$(WPA_SUPPLICANT_S1G_ENABLE_CTRL_IFACE)
 endef
 
+# NER: the fork's units are named like upstream's and exec /usr/sbin/wpa_supplicant,
+# install them under _s1g names pointing at wpa_supplicant_s1g so both packages can coexist
+WPA_SUPPLICANT_S1G_UNITS = \
+	wpa_supplicant.service \
+	wpa_supplicant@.service \
+	wpa_supplicant-nl80211@.service \
+	wpa_supplicant-wired@.service
+
 define WPA_SUPPLICANT_S1G_INSTALL_INIT_SYSTEMD
-	$(INSTALL) -m 0644 -D $(@D)/$(WPA_SUPPLICANT_S1G_SUBDIR)/systemd/wpa_supplicant.service \
-		$(TARGET_DIR)/usr/lib/systemd/system/wpa_supplicant.service
-	$(INSTALL) -m 0644 -D $(@D)/$(WPA_SUPPLICANT_S1G_SUBDIR)/systemd/wpa_supplicant@.service \
-		$(TARGET_DIR)/usr/lib/systemd/system/wpa_supplicant@.service
-	$(INSTALL) -m 0644 -D $(@D)/$(WPA_SUPPLICANT_S1G_SUBDIR)/systemd/wpa_supplicant-nl80211@.service \
-		$(TARGET_DIR)/usr/lib/systemd/system/wpa_supplicant-nl80211@.service
-	$(INSTALL) -m 0644 -D $(@D)/$(WPA_SUPPLICANT_S1G_SUBDIR)/systemd/wpa_supplicant-wired@.service \
-		$(TARGET_DIR)/usr/lib/systemd/system/wpa_supplicant-wired@.service
+	for u in $(WPA_SUPPLICANT_S1G_UNITS); do \
+		dst=$(TARGET_DIR)/usr/lib/systemd/system/`echo $$u | sed 's/^wpa_supplicant/wpa_supplicant_s1g/'`; \
+		$(INSTALL) -m 0644 -D $(@D)/$(WPA_SUPPLICANT_S1G_SUBDIR)/systemd/$$u $$dst || exit 1; \
+		$(SED) 's|/wpa_supplicant |/wpa_supplicant_s1g |' $$dst || exit 1; \
+	done
 	$(INSTALL) -D -m 644 $(WPA_SUPPLICANT_S1G_PKGDIR)/50-wpa_supplicant.preset \
-		$(TARGET_DIR)/usr/lib/systemd/system-preset/50-wpa_supplicant.preset
+		$(TARGET_DIR)/usr/lib/systemd/system-preset/50-wpa_supplicant_s1g.preset
 endef
 
 $(eval $(generic-package))

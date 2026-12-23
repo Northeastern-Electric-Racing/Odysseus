@@ -1,0 +1,47 @@
+/*
+ * TCAN4550 on RP1 SPI1, Pi 5 / CM5 only.
+ *   GPIO 18 CS (CE0, driven as a GPIO via cs-gpios)
+ *   GPIO 19 MISO, 20 MOSI, 21 SCLK (rp1_spi1_gpio19)
+ *   GPIO 25 nINT (active low)
+ */
+/dts-v1/;
+/plugin/;
+
+/ {
+    compatible = "brcm,bcm2712";
+
+    fragment@0 {
+        target-path = "/";
+        __overlay__ {
+            tcan4550_osc: tcan4550-osc {
+                compatible = "fixed-clock";
+                #clock-cells = <0>;
+                clock-frequency = <40000000>;   /* 40 MHz crystal */
+            };
+        };
+    };
+
+    fragment@1 {
+        target = <&spi1>;
+        __overlay__ {
+            #address-cells = <1>;
+            #size-cells = <0>;
+            pinctrl-names = "default";
+            pinctrl-0 = <&rp1_spi1_gpio19>;
+            cs-gpios = <&gpio 18 1>;
+            status = "okay";
+
+            tcan4x5x: tcan4x5x@0 {
+                compatible = "ti,tcan4x5x";
+                reg = <0>;
+                spi-max-frequency = <10000000>;
+                clocks = <&tcan4550_osc>;
+                clock-names = "cclk";
+                bosch,mram-cfg = <0x0 30 0 7 7 0 10 10>;
+                interrupt-parent = <&gpio>;
+                interrupts = <25 0x8>;      /* IRQ_TYPE_LEVEL_LOW */
+                wakeup-source;
+            };
+        };
+    };
+};

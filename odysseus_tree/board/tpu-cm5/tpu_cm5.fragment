@@ -1,0 +1,7 @@
+# CM5 TPU kernel additions on top of bcm2712_defconfig
+
+# LAN8651 10BASE-T1S MAC-PHY on spi5 (board/tpu-cm5/lan8651_spi5.dts), selects OA_TC6.
+# The internal PHY is driven by the out-of-tree microchip_t1s.ko from the
+# microchip-t1s package (Rev.B0/B1), so leave CONFIG_MICROCHIP_T1S_PHY unset to
+# avoid two modules with the same name.
+CONFIG_LAN865X=m

@@ -15,8 +15,8 @@ disable_overscan=1
 
 dtparam=rtc_bbat_vchg=3000000
 
-[newracom]
+[halow]
 dtoverlay=disable-bt-pi5
 dtoverlay=disable-wifi-pi5
-dtoverlay=newracom_for_5-16_or_later-pi5
+dtoverlay=wm6108_spi0
 dtparam=spi=on

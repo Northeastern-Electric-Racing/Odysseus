@@ -16,31 +16,24 @@ disable_overscan=1
 # enable autoprobing of Bluetooth driver without need of hciattach/btattach
 dtoverlay=krnbt=on
 
+# for wifi
 #dtoverlay=disable-bt-pi5
 #dtoverlay=disable-wifi-pi5
+dtoverlay=mm6108_spi3
 dtparam=spi=on
 
 # for gps
-dtoverlay=uart5
-dtoverlay=pps-gpio,gpiopin=24
+force_eeprom_read=0
+dtoverlay=uart1-pi5
+dtoverlay=pps-rp1,gpiopin=27
 
 # for can
-dtoverlay=spi4-1cs,cs0_pin=4,cs0_spidev=off
-dtoverlay=mcp2515-can0-spi4,oscillator=16000000,spimaxfrequency=10000000
-dtparam=interrupt=26
+dtoverlay=tcan4550_spi1
 
-# for sd card
-dtoverlay=spi1-1cs,cs0_pin=16,cs0_spidev=disabled
-dtoverlay=mmc_spi-spi1
+# for automotive ethernet
+dtoverlay=lan8651_spi5
 
-# for temp sensor 
-dtoverlay=i2c-sensor,sht3x
-
-# for adc (dont need i2c-sensor for this)
-dtoverlay=mcp3428,addr=0x68
+# one custom overlay for all of i2c6
+dtoverlay=tpu_i2c6_sensors
 
 dtparam=audio=on
-
-# For camera
-camera_auto_detect=0
-dtoverlay=imx296-overlay,cam0

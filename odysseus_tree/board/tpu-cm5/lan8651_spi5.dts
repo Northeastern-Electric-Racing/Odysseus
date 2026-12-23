@@ -1,0 +1,46 @@
+// Overlay for the Microchip LAN865X Ethernet Controller
+/dts-v1/;
+/plugin/;
+/ {
+    compatible = "brcm,bcm2712";
+    fragment@0 {
+        target = <&spi5>;
+        __overlay__ {
+            /* needed to avoid dtc warning */
+            #address-cells = <1>;
+            #size-cells = <0>;
+            cs-gpios = <&gpio 12 1>;   /* active low */
+            status = "okay";
+            /* Settings for the lan865x click board connected with Mikro Bus 1 */
+            eth1: lan865x@0{
+                compatible = "microchip,lan8651", "microchip,lan8650";
+                reg = <0>; /* CE0 */
+                pinctrl-names = "default";
+                pinctrl-0 = <&eth1_pins>;
+                interrupt-parent = <&gpio>;
+                /* 0x8 = IRQ_TYPE_LEVEL_LOW, per the current lan8650 binding. The 6.12
+                 * oa_tc6 driver still requests IRQF_TRIGGER_FALLING itself, which
+                 * overrides this until the kernel has the threaded level-low version. */
+                interrupts = <23 0x8>;
+                local-mac-address = [02 01 00 01 02 03];
+                spi-max-frequency = <15000000>;
+                status = "okay";
+            };
+        };
+    };
+    fragment@1 {
+        target = <&gpio>;
+        __overlay__ {
+            eth1_pins: eth1_pins {
+                brcm,pins = <23>;
+                brcm,function = <0>; /* in */
+                brcm,pull = <0>; /* none */
+            };
+        };
+    };
+    __overrides__ {
+        int_pin_1 = <&eth1>, "interrupts:0",
+        <&eth1_pins>, "brcm,pins:0";
+        speed_1 = <&eth1>, "spi-max-frequency:0";
+    };
+};

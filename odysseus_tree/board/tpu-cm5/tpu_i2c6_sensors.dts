@@ -1,0 +1,45 @@
+/*
+ *
+ *   0x44  HDC3020 temperature/humidity (ADDR=0, ADDR1=0)
+ *   0x45  HDC3020 temperature/humidity (ADDR=1, ADDR1=0)
+ *   0x68  MCP3428 4-channel ADC
+ *
+ * Userspace paths are stable per address (N varies between boots), e.g.
+ *   /sys/bus/i2c/devices/6-0044/iio:deviceN/in_temp_raw (+ _scale, _offset)
+ *   /sys/bus/i2c/devices/6-0044/iio:deviceN/in_humidityrelative_raw
+ *   /sys/bus/i2c/devices/6-0068/iio:deviceN/in_voltage0_raw
+ *
+ */
+/dts-v1/;
+/plugin/;
+/ {
+    compatible = "brcm,bcm2712";
+
+    fragment@0 {
+        target = <&i2c6>;
+        __overlay__ {
+            #address-cells = <1>;
+            #size-cells = <0>;
+            status = "okay";
+
+            temp0: hdc3020@44 {
+                compatible = "ti,hdc3020";
+                reg = <0x44>;
+                status = "okay";
+            };
+
+            temp1: hdc3020@45 {
+                compatible = "ti,hdc3020";
+                reg = <0x45>;
+                status = "okay";
+            };
+
+            adc: mcp3428@68 {
+                compatible = "microchip,mcp3428";
+                reg = <0x68>;
+                #io-channel-cells = <1>;
+                status = "okay";
+            };
+        };
+    };
+};

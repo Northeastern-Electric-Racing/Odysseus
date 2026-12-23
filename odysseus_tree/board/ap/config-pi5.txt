@@ -18,5 +18,5 @@ dtparam=rtc_bbat_vchg=3000000
 [halow]
 dtoverlay=disable-bt-pi5
 dtoverlay=disable-wifi-pi5
-dtoverlay==
+dtoverlay=wm6108_spi0
 dtparam=spi=on

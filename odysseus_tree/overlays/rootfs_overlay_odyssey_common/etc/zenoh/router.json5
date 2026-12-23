@@ -54,7 +54,7 @@
     /// See https://docs.rs/zenoh/latest/zenoh/config/struct.EndPoint.html
     endpoints: [
       // "<proto>/<address>"
-      "udp/10.42.0.1:7447?rel=1;multistream=1"
+      "udp/10.42.0.1:7447?rel=1;multistream=1",
       "tcp/192.168.100.11:7447?rel=1"
     ],
 

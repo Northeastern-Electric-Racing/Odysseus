@@ -20,12 +20,11 @@ dtoverlay=krnbt=on
 #dtoverlay=disable-bt-pi5
 #dtoverlay=disable-wifi-pi5
 dtoverlay=mm6108_spi3
-dtparam=spi=on
 
 # for gps
 force_eeprom_read=0
 dtoverlay=uart1-pi5
-dtoverlay=pps-rp1,gpiopin=27
+dtoverlay=pps-gpio,gpiopin=27
 
 # for can
 dtoverlay=tcan4550_spi1

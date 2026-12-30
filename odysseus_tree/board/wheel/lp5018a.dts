@@ -1,428 +1,240 @@
 /dts-v1/;
 /plugin/;
 
+/*
+ * Steering wheel LEDs: 4x TI LP5009 (LedBank0..3), 3 RGB LEDs each.
+ *
+ * Bus: schematic I2C_2 = CM5 GPIO12 (SDA) / GPIO13 (SCL) = Linux i2c2.
+ *      i2c2 must be enabled on those pins, e.g. in config.txt:
+ *          dtoverlay=i2c2-pi5,pins_12_13
+ *
+ * Addresses (set by ADDR1/ADDR0 straps, see LP5009 datasheet I2C addressing):
+ *      LedBank0 ADDR1=0 ADDR0=0 -> 0x14
+ *      LedBank1 ADDR1=0 ADDR0=1 -> 0x15
+ *      LedBank2 ADDR1=1 ADDR0=1 -> 0x17   (note: not in bank order)
+ *      LedBank3 ADDR1=1 ADDR0=0 -> 0x16
+ *
+ * Each multi-led@N is one physical LED on OUT(3N)..OUT(3N+2).
+ * Child LEDs are listed in pin order, which is G, R, B on this board.
+ * The daemon (Odysseus-Daemon color.rs) writes multi_intensity in this
+ * same order, so keep the two in sync.
+ *
+ * Labels are bank<B>_led<L>; they become /sys/class/leds/bank<B>_led<L>/.
+ *
+ * Color IDs (include/dt-bindings/leds/common.h):
+ *      1 = red, 2 = green, 3 = blue, 8 = multi
+ */
 
 / {
     compatible = "brcm,bcm2712";
 
     fragment@0 {
-        target = <&i2c1>;
+        target = <&i2c2>;
         __overlay__ {
-            // this is all because of the lp5018 vssop fuckery.  See table 7-1
-            lp50_xx_l: led-controller_l  {
-                compatible = "ti,lp5024";
-                reg = <0x28>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+
+            /* ---------------- LedBank0 @ 0x14 ---------------- */
+            lp5009_bank0: led-controller@14 {
+                compatible = "ti,lp5009";
+                reg = <0x14>;
                 #address-cells = <1>;
                 #size-cells = <0>;
 
-                /* Assign all the LEDs, skip some.  0=unused */
-
-
-                rgb_l0: multi-led@0 {
+                multi-led@0 {
                     reg = <0>;
-                    label = "l0:1";
-                    color = <8>; /* RGB */
+                    label = "bank0_led0";
+                    color = <8>;
                     default-state = "on";
                     default-brightness = <128>;
-
                     #address-cells = <1>;
                     #size-cells = <0>;
-
-                    led@0 {
-                        reg = <0>;
-                        color = <2>; // green 0
-                    };
-
-                    led@1 {
-                        reg = <1>;
-                        color = <1>; // red 0
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <0>; /* unused */
-                    };
+                    led@0 { reg = <0>; color = <2>; }; /* OUT0 green */
+                    led@1 { reg = <1>; color = <1>; }; /* OUT1 red   */
+                    led@2 { reg = <2>; color = <3>; }; /* OUT2 blue  */
                 };
 
-                rgb_l1: multi-led@1 {
+                multi-led@1 {
                     reg = <1>;
-                    label = "l2:4";
-                    color = <8>; /* RGB */
+                    label = "bank0_led1";
+                    color = <8>;
                     default-state = "on";
                     default-brightness = <128>;
-
                     #address-cells = <1>;
                     #size-cells = <0>;
-
-                    led@0 {
-                        reg = <0>;
-                        color = <3>; // blue 0
-                    };
-
-                    led@1 {
-                        reg = <1>;
-                        color = <2>; // green 1
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <1>; // red 1
-                    };
+                    led@0 { reg = <0>; color = <2>; }; /* OUT3 green */
+                    led@1 { reg = <1>; color = <1>; }; /* OUT4 red   */
+                    led@2 { reg = <2>; color = <3>; }; /* OUT5 blue  */
                 };
 
-                rgb_l2: multi-led@2 {
+                multi-led@2 {
                     reg = <2>;
-                    label = "l5:6";
-                    color = <8>; /* RGB */
+                    label = "bank0_led2";
+                    color = <8>;
                     default-state = "on";
                     default-brightness = <128>;
-
                     #address-cells = <1>;
                     #size-cells = <0>;
+                    led@0 { reg = <0>; color = <2>; }; /* OUT6 green */
+                    led@1 { reg = <1>; color = <1>; }; /* OUT7 red   */
+                    led@2 { reg = <2>; color = <3>; }; /* OUT8 blue  */
+                };
+            };
 
-                    led@0 {
-                        reg = <0>;
-                        color = <0>; // unused
-                    };
-                    led@1 {
-                        reg = <1>;
-                        color = <3>; // blue 1
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <2>; // green 2
-                    };
+            /* ---------------- LedBank1 @ 0x15 ---------------- */
+            lp5009_bank1: led-controller@15 {
+                compatible = "ti,lp5009";
+                reg = <0x15>;
+                #address-cells = <1>;
+                #size-cells = <0>;
+
+                multi-led@0 {
+                    reg = <0>;
+                    label = "bank1_led0";
+                    color = <8>;
+                    default-state = "on";
+                    default-brightness = <128>;
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    led@0 { reg = <0>; color = <2>; };
+                    led@1 { reg = <1>; color = <1>; };
+                    led@2 { reg = <2>; color = <3>; };
                 };
 
-                rgb_l3: multi-led@3 {
-                    reg = <3>;
-                    label = "l7:8";
-                    color = <8>; /* RGB */
+                multi-led@1 {
+                    reg = <1>;
+                    label = "bank1_led1";
+                    color = <8>;
                     default-state = "on";
                     default-brightness = <128>;
-
                     #address-cells = <1>;
                     #size-cells = <0>;
-
-                    led@0 {
-                        reg = <0>;
-                        color = <1>; // red 2
-                    };
-                    led@1 {
-                        reg = <1>;
-                        color = <3>; // blue 2
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <0>; // unused
-                    };
+                    led@0 { reg = <0>; color = <2>; };
+                    led@1 { reg = <1>; color = <1>; };
+                    led@2 { reg = <2>; color = <3>; };
                 };
-                rgb_l4: multi-led@4 {
-                    reg = <4>;
-                    label = "l9:11";
-                    color = <8>; /* RGB */
+
+                multi-led@2 {
+                    reg = <2>;
+                    label = "bank1_led2";
+                    color = <8>;
                     default-state = "on";
                     default-brightness = <128>;
-
                     #address-cells = <1>;
                     #size-cells = <0>;
-
-                    led@0 {
-                        reg = <0>;
-                        color = <2>; // green 3
-                    };
-                    led@1 {
-                        reg = <1>;
-                        color = <1>; // red 3
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <3>; // blue 3
-                    };
+                    led@0 { reg = <0>; color = <2>; };
+                    led@1 { reg = <1>; color = <1>; };
+                    led@2 { reg = <2>; color = <3>; };
                 };
-                rgb_l5: multi-led@5 {
-                    reg = <5>;
-                    label = "l12:13";
-                    color = <8>; /* RGB */
+            };
+
+            /* ---------------- LedBank2 @ 0x17 ---------------- */
+            lp5009_bank2: led-controller@17 {
+                compatible = "ti,lp5009";
+                reg = <0x17>;
+                #address-cells = <1>;
+                #size-cells = <0>;
+
+                multi-led@0 {
+                    reg = <0>;
+                    label = "bank2_led0";
+                    color = <8>;
                     default-state = "on";
                     default-brightness = <128>;
-
                     #address-cells = <1>;
                     #size-cells = <0>;
-
-                    led@0 {
-                        reg = <0>;
-                        color = <3>; // blue 4
-                    };
-                    led@1 {
-                        reg = <1>;
-                        color = <0>; // unused
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <1>; // red 4
-                    };
+                    led@0 { reg = <0>; color = <2>; };
+                    led@1 { reg = <1>; color = <1>; };
+                    led@2 { reg = <2>; color = <3>; };
                 };
-                rgb_l6: multi-led@6 {
-                    reg = <6>;
-                    label = "l14:15";
-                    color = <8>; /* RGB */
+
+                multi-led@1 {
+                    reg = <1>;
+                    label = "bank2_led1";
+                    color = <8>;
                     default-state = "on";
                     default-brightness = <128>;
-
                     #address-cells = <1>;
                     #size-cells = <0>;
-
-                    led@0 {
-                        reg = <0>;
-                        color = <0>; // unused
-                    };
-                    led@1 {
-                        reg = <1>;
-                        color = <2>; // green 4
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <3>; // blue 5
-                    };
+                    led@0 { reg = <0>; color = <2>; };
+                    led@1 { reg = <1>; color = <1>; };
+                    led@2 { reg = <2>; color = <3>; };
                 };
-                rgb_l7: multi-led@7 {
-                    reg = <7>;
-                    label = "l16:17";
-                    color = <8>; /* RGB */
+
+                multi-led@2 {
+                    reg = <2>;
+                    label = "bank2_led2";
+                    color = <8>;
                     default-state = "on";
                     default-brightness = <128>;
-
                     #address-cells = <1>;
                     #size-cells = <0>;
+                    led@0 { reg = <0>; color = <2>; };
+                    led@1 { reg = <1>; color = <1>; };
+                    led@2 { reg = <2>; color = <3>; };
+                };
+            };
 
-                    led@0 {
-                        reg = <0>;
-                        color = <1>; // red 5
-                    };
-                    led@1 {
-                        reg = <1>;
-                        color = <2>; // green 5
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <0>;
-                    };
+            /* ---------------- LedBank3 @ 0x16 ---------------- */
+            lp5009_bank3: led-controller@16 {
+                compatible = "ti,lp5009";
+                reg = <0x16>;
+                #address-cells = <1>;
+                #size-cells = <0>;
+
+                multi-led@0 {
+                    reg = <0>;
+                    label = "bank3_led0";
+                    color = <8>;
+                    default-state = "on";
+                    default-brightness = <128>;
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    led@0 { reg = <0>; color = <2>; };
+                    led@1 { reg = <1>; color = <1>; };
+                    led@2 { reg = <2>; color = <3>; };
+                };
+
+                multi-led@1 {
+                    reg = <1>;
+                    label = "bank3_led1";
+                    color = <8>;
+                    default-state = "on";
+                    default-brightness = <128>;
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    led@0 { reg = <0>; color = <2>; };
+                    led@1 { reg = <1>; color = <1>; };
+                    led@2 { reg = <2>; color = <3>; };
+                };
+
+                multi-led@2 {
+                    reg = <2>;
+                    label = "bank3_led2";
+                    color = <8>;
+                    default-state = "on";
+                    default-brightness = <128>;
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    led@0 { reg = <0>; color = <2>; };
+                    led@1 { reg = <1>; color = <1>; };
+                    led@2 { reg = <2>; color = <3>; };
                 };
             };
         };
     };
 
+    /* BANK_EN: one shared enable line for all four LP5009s, CM5 GPIO24 */
     fragment@1 {
-        target = <&i2c1>;
-        __overlay__ {
-            // this is all because of the lp5018 vssop fuckery.  See table 7-1
-            lp50_xx_m: led-controller {
-                compatible = "ti,lp5024";
-                reg = <0x29>;
-                #address-cells = <1>;
-                #size-cells = <0>;
-
-                rgb_m0: multi-led@0 {
-                    reg = <0>;
-                    label = "m0:1";
-                    color = <8>; /* RGB */
-                    default-state = "on";
-                    default-brightness = <128>;
-
-                    #address-cells = <1>;
-                    #size-cells = <0>;
-
-                    led@0 {
-                        reg = <0>;
-                        color = <2>; // green 6
-                    };
-
-                    led@1 {
-                        reg = <1>;
-                        color = <1>; // red 6
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <0>; /* unused */
-                    };
-                };
-
-                rgb_m1: multi-led@1 {
-                    reg = <1>;
-                    label = "m2:4";
-                    color = <8>; /* RGB */
-                    default-state = "on";
-                    default-brightness = <128>;
-
-                    #address-cells = <1>;
-                    #size-cells = <0>;
-
-                    led@0 {
-                        reg = <0>;
-                        color = <3>; // blue 6
-                    };
-
-                    led@1 {
-                        reg = <1>;
-                        color = <2>; // green 7
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <1>; // red 7
-                    };
-                };
-
-                rgb_m2: multi-led@2 {
-                    reg = <2>;
-                    label = "m5:6";
-                    color = <8>; /* RGB */
-                    default-state = "on";
-                    default-brightness = <128>;
-
-                    #address-cells = <1>;
-                    #size-cells = <0>;
-
-                    led@0 {
-                        reg = <0>;
-                        color = <0>; // unused
-                    };
-                    led@1 {
-                        reg = <1>;
-                        color = <3>; // blue 7
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <2>; // green 8
-                    };
-                };
-
-                rgb_m3: multi-led@3 {
-                    reg = <3>;
-                    label = "m7:8";
-                    color = <8>; /* RGB */
-                    default-state = "on";
-                    default-brightness = <128>;
-
-                    #address-cells = <1>;
-                    #size-cells = <0>;
-
-                    led@0 {
-                        reg = <0>;
-                        color = <1>; // red 8
-                    };
-                    led@1 {
-                        reg = <1>;
-                        color = <3>; // blue 8
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <0>; // unused
-                    };
-                };
-                rgb_m4: multi-led@4 {
-                    reg = <4>;
-                    label = "m9:11";
-                    color = <8>; /* RGB */
-                    default-state = "on";
-                    default-brightness = <128>;
-
-                    #address-cells = <1>;
-                    #size-cells = <0>;
-
-                    led@0 {
-                        reg = <0>;
-                        color = <2>; // green X
-                    };
-                    led@1 {
-                        reg = <1>;
-                        color = <1>; // red X
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <3>; // blue 3X
-                    };
-                };
-                rgb_m5: multi-led@5 {
-                    reg = <5>;
-                    label = "m12:13";
-                    color = <8>; /* RGB */
-                    default-state = "on";
-                    default-brightness = <128>;
-
-                    #address-cells = <1>;
-                    #size-cells = <0>;
-
-                    led@0 {
-                        reg = <0>;
-                        color = <2>; // green X
-                    };
-                    led@1 {
-                        reg = <1>;
-                        color = <0>; // unused
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <1>; // red X
-                    };
-                };
-                rgb_m6: multi-led@6 {
-                    reg = <6>;
-                    label = "m14:15";
-                    color = <8>; /* RGB */
-                    default-state = "on";
-                    default-brightness = <128>;
-
-                    #address-cells = <1>;
-                    #size-cells = <0>;
-
-                    led@0 {
-                        reg = <0>;
-                        color = <0>; // unused
-                    };
-                    led@1 {
-                        reg = <1>;
-                        color = <3>; // blue X
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <2>; // green X
-                    };
-                };
-                rgb_m7: multi-led@7 {
-                    reg = <7>;
-                    label = "m16:17";
-                    color = <8>; /* RGB */
-                    default-state = "on";
-                    default-brightness = <128>;
-
-                    #address-cells = <1>;
-                    #size-cells = <0>;
-
-                    led@0 {
-                        reg = <0>;
-                        color = <1>; // red X
-                    };
-                    led@1 {
-                        reg = <1>;
-                        color = <3>; // blue X
-                    };
-                    led@2 {
-                        reg = <2>;
-                        color = <0>;
-                    };
-                };
-            };
-        };
-    };
-
-    fragment@2 {
         target = <&gpio>;
         __overlay__ {
-            lp5018_enable: lp5018_enable {
+            lp5009_enable: lp5009_enable {
                 gpio-hog;
                 gpios = <24 0>;
                 output-high;
-                line-name = "lp5018-enable";
+                line-name = "lp5009-enable";
             };
         };
     };
 };
+

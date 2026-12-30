@@ -28,6 +28,7 @@ dtparam=i2c=on
 #temp sense
 dtoverlay=i2c-sensor,sht3x
 #led
+dtoverlay=i2c2-pi5,pins_12_13
 dtoverlay=lp5018a
 
 
